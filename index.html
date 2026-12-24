@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Birb&#39;s Balatro Board</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f6f7f9; --card:#ffffff; --ink:#14171c; --muted:#5d6573; --line:#e4e7ec;
+    --accent:#e0393e; --accent-soft:#fdecec; --win:#1f9d55; --loss:#d64545;
+    --gold:#e8b220; --silver:#9aa4b2; --bronze:#c47a3a;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  .wrap{max-width:1180px;margin:0 auto;padding:28px 20px 60px}
+  header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:24px}
+  h1{margin:0;font-size:clamp(28px,4vw,40px);font-weight:800;letter-spacing:-.02em}
+  h1 span{color:var(--accent)}
+  .sub{margin-top:6px;color:var(--muted);font-size:15px;font-weight:500}
+  .pill{display:inline-flex;align-items:center;gap:6px;background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:13px;padding:6px 12px;border-radius:999px}
+  h2{font-size:18px;font-weight:700;margin:32px 0 14px}
+
+  /* Top 10 cards */
+  .cards{display:grid;grid-template-columns:repeat(5,1fr);gap:14px}
+  .pcard{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;display:flex;flex-direction:column;gap:10px;min-width:0}
+  .pcard.r1{border:2px solid var(--gold)} .pcard.r2{border:2px solid var(--silver)} .pcard.r3{border:2px solid var(--bronze)}
+  .ptop{display:flex;align-items:center;gap:10px;min-width:0}
+  .badge{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:var(--accent-soft);color:var(--accent)}
+  .badge.g{background:var(--gold);color:#fff} .badge.s{background:var(--silver);color:#fff} .badge.b{background:var(--bronze);color:#fff}
+  .pname{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .prating{font-size:30px;font-weight:800;letter-spacing:-.02em;line-height:1}
+  .prating small{font-size:12px;font-weight:600;color:var(--muted);letter-spacing:0;margin-left:4px}
+  .pstats{display:flex;justify-content:space-between;font-size:13px;color:var(--muted);font-weight:500}
+  .pstats b{color:var(--ink)}
+
+  /* Winrate bar */
+  .wr{display:flex;align-items:center;gap:8px}
+  .wr .bar{flex:1;height:7px;border-radius:99px;background:#eef0f3;overflow:hidden;min-width:40px}
+  .wr .bar i{display:block;height:100%;border-radius:99px}
+  .wr .pct{font-weight:700;font-size:14px;min-width:46px;text-align:right;font-variant-numeric:tabular-nums}
+
+  /* Controls */
+  .controls{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:12px}
+  .search{flex:1;min-width:200px;position:relative}
+  .search input{width:100%;padding:11px 14px 11px 38px;font:inherit;font-size:15px;border:1px solid var(--line);border-radius:10px;background:#fff;outline:none}
+  .search input:focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .search svg{position:absolute;left:12px;top:50%;transform:translateY(-50%);color:var(--muted)}
+  select{font:inherit;font-size:14px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+  label.ctl{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);font-weight:600}
+
+  /* Table */
+  .tablebox{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+  .scroll{overflow-x:auto}
+  table{width:100%;border-collapse:collapse;font-size:15px}
+  thead th{position:sticky;top:0;background:#fafbfc;text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);font-weight:700;padding:12px 14px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+  thead th.num{text-align:right}
+  thead th:hover{color:var(--ink)}
+  thead th.active{color:var(--accent)}
+  thead th .arr{display:inline-block;width:10px;margin-left:4px}
+  tbody td{padding:11px 14px;border-bottom:1px solid #f0f2f5;white-space:nowrap}
+  tbody tr:nth-child(even){background:#fbfbfc}
+  tbody tr:hover{background:var(--accent-soft)}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  td.rank{font-weight:700;color:var(--muted);width:70px}
+  td.rank .mini{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;color:#fff;font-size:13px}
+  td.name{font-weight:600;max-width:280px;overflow:hidden;text-overflow:ellipsis}
+  td.rating{font-weight:800}
+  td.w{color:var(--win);font-weight:600} td.l{color:var(--loss);font-weight:600}
+  td.wrcell{width:200px}
+  .empty{padding:40px;text-align:center;color:var(--muted)}
+
+  .pager{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px;border-top:1px solid var(--line);font-size:14px;color:var(--muted);flex-wrap:wrap}
+  .pager .btns{display:flex;gap:8px}
+  .pager button{font:inherit;font-weight:600;font-size:14px;padding:8px 14px;border-radius:9px;border:1px solid var(--line);background:#fff;color:var(--ink);cursor:pointer}
+  .pager button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+  .pager button:disabled{opacity:.4;cursor:default}
+
+  /* Theme toggle + dark mode */
+  .hright{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+  .themebtn{display:inline-flex;align-items:center;gap:8px;font:inherit;font-weight:700;font-size:13px;padding:8px 14px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+  .themebtn:hover{border-color:var(--accent);color:var(--accent)}
+  .themebtn svg{width:16px;height:16px}
+  .themebtn .sun{display:none} [data-theme=dark] .themebtn .sun{display:block} [data-theme=dark] .themebtn .moon{display:none}
+  html[data-theme=dark]{color-scheme:dark}
+  [data-theme=dark]{--bg:#0f1216;--card:#181c22;--ink:#eef0f3;--muted:#a3acb8;--line:#2a3038;--accent:#ff6b6f;--accent-soft:#3a1d20;--win:#3ddc97;--loss:#ff7a6e}
+  [data-theme=dark] body{background:var(--bg);color:var(--ink)}
+  [data-theme=dark] thead th{background:#1d2229}
+  [data-theme=dark] tbody td{border-bottom-color:#232931}
+  [data-theme=dark] tbody tr:nth-child(even){background:#1b1f25}
+  [data-theme=dark] tbody tr:hover{background:var(--accent-soft)}
+  [data-theme=dark] .search input,[data-theme=dark] select,[data-theme=dark] .pager button{background:var(--card);color:var(--ink);border-color:var(--line)}
+  [data-theme=dark] .wr .bar{background:#2a3038}
+  [data-theme=dark] .ig{border:1px solid #2a3038}
+
+  /* Tabs */
+  .tabs{display:flex;gap:6px;margin:0 0 8px;border-bottom:1px solid var(--line)}
+  .tabs a{font-weight:700;font-size:15px;color:var(--muted);text-decoration:none;padding:10px 16px;border-bottom:3px solid transparent;margin-bottom:-1px}
+  .tabs a:hover{color:var(--ink)}
+  .tabs a[aria-current=page]{color:var(--accent);border-bottom-color:var(--accent)}
+
+  /* Torb infographic */
+  .ig{background:#14181D;color:#F3F1EA;border-radius:18px;padding:36px 40px;margin:20px 0 8px;display:flex;flex-direction:column;gap:28px}
+  .ig .kick{font-size:13px;font-weight:700;letter-spacing:3px;color:#F5C542}
+  .ig h2{margin:6px 0 0;font-family:Bungee,sans-serif;font-weight:400;font-size:clamp(34px,6vw,60px);line-height:1}
+  .ig .lede{margin:8px 0 0;color:#AEB6C0;font-size:16px}
+  .podium{display:flex;align-items:flex-end;gap:14px}
+  .pod{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+  .pod .nm{font-weight:800;font-size:20px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pod .rt{font-family:Bungee,sans-serif;font-size:30px;color:#F5C542}
+  .pod .rec{font-size:14px;color:#AEB6C0}
+  .pod .blk{width:100%;border-radius:12px 12px 0 0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+  .pod .blk b{font-family:Bungee,sans-serif;font-weight:400;line-height:1}
+  .pod .blk span{font-size:13px}
+  .pod.p1 .nm{font-size:24px} .pod.p1 .rt{font-size:38px}
+  .pod.p1 .blk{height:180px;background:#3A3220;border:2px solid #F5C542;border-bottom:none} .pod.p1 .blk b{font-size:80px;color:#F5C542} .pod.p1 .blk span{color:#E8DDBF}
+  .pod.p2 .blk{height:140px;background:#2A313A} .pod.p2 .blk b{font-size:60px;color:#C9D1DA} .pod.p2 .blk span{color:#AEB6C0}
+  .pod.p3 .blk{height:110px;background:#33281F} .pod.p3 .blk b{font-size:52px;color:#E0A06A} .pod.p3 .blk span{color:#D8C2AE}
+  .crown{font-size:11px;font-weight:800;letter-spacing:2px;color:#14181D;background:#F5C542;padding:4px 10px;border-radius:999px}
+  .irows{display:flex;flex-direction:column;gap:8px}
+  .irow{display:flex;align-items:center;gap:14px;background:#1C2128;border-radius:12px;padding:12px 18px}
+  .irow .n{font-family:Bungee,sans-serif;font-size:20px;width:30px;color:#AEB6C0}
+  .irow .who{width:120px;font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .irow .trk{flex:1;height:10px;background:#2A313A;border-radius:99px;min-width:40px}
+  .irow .trk i{display:block;height:10px;background:#F5C542;border-radius:99px}
+  .irow .r{width:64px;text-align:right;font-family:Bungee,sans-serif;font-size:18px;color:#F5C542}
+  .irow .rc{width:150px;text-align:right;font-size:14px;color:#AEB6C0}
+  .gw{color:#3DDC97} .rl{color:#FF7A6E}
+  .chg{font-size:13px;font-weight:700;white-space:nowrap}
+  .cup{color:#3DDC97} .cdn{color:#FF7A6E} .cflat{color:#8B949E;font-weight:600} .cnew{font-size:11px;letter-spacing:1px;color:#14181D;background:#7AB8FF;padding:2px 7px;border-radius:999px}
+  .irow .dc{width:150px;text-align:right}
+  .gold{color:#F5C542}
+  /* Infographic in light mode */
+  [data-theme=light] .ig{background:#fff;color:var(--ink);border:1px solid var(--line)}
+  [data-theme=light] .ig .kick,[data-theme=light] .ig .gold,[data-theme=light] .pod .rt,[data-theme=light] .irow .r{color:#a16207}
+  [data-theme=light] .ig .lede,[data-theme=light] .pod .rec,[data-theme=light] .irow .n,[data-theme=light] .irow .rc,[data-theme=light] .tile .k,[data-theme=light] .tile .s{color:var(--muted)}
+  [data-theme=light] .irow,[data-theme=light] .tile{background:#f3f4f6}
+  [data-theme=light] .irow .trk{background:#e4e7ec} [data-theme=light] .irow .trk i{background:#d9a21b}
+  [data-theme=light] .ig .gw,[data-theme=light] .ig .cup{color:var(--win)} [data-theme=light] .ig .rl,[data-theme=light] .ig .cdn{color:var(--loss)} [data-theme=light] .ig .cflat{color:var(--muted)}
+  [data-theme=light] .crown{background:#a16207;color:#fff}
+  [data-theme=light] .pod.p1 .blk{background:#fff6dc;border-color:#d9a21b} [data-theme=light] .pod.p1 .blk b{color:#a16207} [data-theme=light] .pod.p1 .blk span{color:#7a5a12}
+  [data-theme=light] .pod.p2 .blk{background:#eef0f3} [data-theme=light] .pod.p2 .blk b{color:#5d6573} [data-theme=light] .pod.p2 .blk span{color:var(--muted)}
+  [data-theme=light] .pod.p3 .blk{background:#f8ece1} [data-theme=light] .pod.p3 .blk b{color:#a0582a} [data-theme=light] .pod.p3 .blk span{color:#7a4a2a}
+  .tchg .cup,.tchg .gw{color:var(--win)} .tchg .cdn,.tchg .rl{color:var(--loss)} .tchg .cflat{color:var(--muted)}
+  .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+  .tile{background:#1C2128;border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:4px}
+  .tile .k{font-size:12px;font-weight:700;letter-spacing:1.5px;color:#AEB6C0}
+  .tile .v{font-family:Bungee,sans-serif;font-size:24px}
+  .tile .s{font-size:14px;color:#AEB6C0}
+  @media (max-width:640px){.irow .dc{width:auto}.ig{padding:24px 18px}.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}.irow .rc{display:none}.irow .who{width:90px}.pod .rt{font-size:22px}.pod.p1 .rt{font-size:28px}.pod .nm{font-size:16px}.pod.p1 .nm{font-size:18px}}
+
+  footer{margin-top:28px;font-size:13px;color:var(--muted);line-height:1.6}
+  footer a{color:var(--accent)}
+
+  @media (max-width:1000px){.cards{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:640px){
+    .cards{grid-template-columns:repeat(2,1fr)}
+    .wrap{padding:20px 14px 48px}
+    .cards{gap:10px} .pcard{padding:13px}
+    .prating{font-size:24px}
+    .pstats{flex-direction:column;gap:2px}
+    td.wrcell{width:auto} td.wrcell .bar{display:none}
+    thead th,tbody td{padding:10px 8px}
+    td.rank{width:46px} td.name{max-width:130px}
+    .hide-sm{display:none}
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Birb's <span>Balatro</span> Board</h1>
+      <div class="sub">PvP · Expanded · Season <span id="season">1</span> ranked standings</div>
+    </div>
+    <div class="hright">
+      <div class="pill" id="countPill"></div>
+      <button type="button" class="themebtn" id="themeBtn" aria-pressed="false" aria-label="Switch to dark mode">
+        <svg class="moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
+        <svg class="sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        <span id="themeLabel">Dark</span>
+      </button>
+    </div>
+  </header>
+
+  <nav class="tabs" aria-label="Pages">
+    <a href="#all" id="tab-all">Leaderboard</a>
+    <a href="#torbs" id="tab-torbs">The Torb Army</a>
+  </nav>
+
+  <section id="view-torbs" hidden>
+    <div class="ig" id="torbIg"></div>
+    <h2>Every Torb</h2>
+    <div class="tablebox"><div class="scroll"><table>
+      <thead><tr><th>Torb rank</th><th>Player</th><th class="num">Board rank</th><th class="num">Rating</th><th class="num hide-sm">W</th><th class="num hide-sm">L</th><th class="num hide-sm">Games</th><th>Winrate</th><th>Since last refresh</th></tr></thead>
+      <tbody id="torbRows"></tbody>
+    </table></div></div>
+  </section>
+
+  <section id="view-all">
+  <h2>Top 10</h2>
+  <div class="cards" id="cards"></div>
+
+  <h2>All players</h2>
+  <div class="controls">
+    <div class="search">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="q" type="search" placeholder="Search player name…" autocomplete="off">
+    </div>
+    <label class="ctl">Min games
+      <select id="minGames">
+        <option value="0">All</option><option value="10">10+</option><option value="20">20+</option><option value="50">50+</option><option value="100">100+</option>
+      </select>
+    </label>
+    <label class="ctl">Rows
+      <select id="pageSize"><option>50</option><option selected>100</option><option>250</option></select>
+    </label>
+  </div>
+
+  <div class="tablebox">
+    <div class="scroll">
+      <table>
+        <thead><tr id="head"></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="pager">
+      <span id="pinfo"></span>
+      <div class="btns"><button id="prev">← Previous</button><button id="next">Next →</button></div>
+    </div>
+  </div>
+  </section>
+
+  <footer>
+    Last updated <b id="updated"></b>. Ratings and results come from the public Balatro Multiplayer ranked leaderboard at
+    <a href="https://balatromp.com/leaderboards?category=pvp&mode=pvp_ranked_expanded">balatromp.com</a>.
+    Winrate = wins ÷ games. Unofficial fan page, not affiliated with Balatro Multiplayer or LocalThunk.
+  </footer>
+</div>
+
+<script src="data.js"></script>
+<script>
+// ---- Light / dark mode ----
+(function () {
+  const root = document.documentElement;
+  let saved = null;
+  try { saved = localStorage.getItem('bbb-theme'); } catch (e) {}
+  function apply(theme) {
+    root.setAttribute('data-theme', theme);
+    const dark = theme === 'dark';
+    const btn = document.getElementById('themeBtn');
+    btn.setAttribute('aria-pressed', String(dark));
+    btn.setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+    document.getElementById('themeLabel').textContent = dark ? 'Light' : 'Dark';
+  }
+  apply(saved === 'light' ? 'light' : 'dark');
+  document.getElementById('themeBtn').addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    apply(next);
+    try { localStorage.setItem('bbb-theme', next); } catch (e) {}
+  });
+})();
+
+const RAW = (window.LB && window.LB.raw) || "";
+const players = RAW.trim().split('\n').map((line, i) => {
+  const [name, rating, w, l, g] = line.split('¦');
+  const games = +g;
+  return { rank: i + 1, name, rating: +rating, w: +w, l: +l, g: games, wr: games ? (+w) / games : 0 };
+});
+
+const esc = s => s.replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pct = x => (x * 100).toFixed(1) + '%';
+const wrColor = x => x >= 0.6 ? '#1f9d55' : x >= 0.5 ? '#5bb974' : x >= 0.4 ? '#e8a33d' : '#d64545';
+const wrBar = x => `<div class="wr"><div class="bar"><i style="width:${(x*100).toFixed(1)}%;background:${wrColor(x)}"></i></div><span class="pct" style="color:${wrColor(x)}">${pct(x)}</span></div>`;
+const medal = r => r === 1 ? 'g' : r === 2 ? 's' : r === 3 ? 'b' : '';
+const medalColor = { g: 'var(--gold)', s: 'var(--silver)', b: 'var(--bronze)' };
+
+try {
+  const at = window.LB.updatedAt ? new Date(window.LB.updatedAt) : new Date(window.LB.updated + 'T12:00:00Z');
+  document.getElementById('updated').textContent = window.LB.updatedAt
+    ? at.toLocaleString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' }) + ' (UK time)'
+    : at.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
+} catch (e) {}
+if (window.LB && window.LB.season) document.getElementById('season').textContent = window.LB.season;
+document.getElementById('countPill').textContent = players.length.toLocaleString() + ' ranked players';
+
+// Top 10 cards
+document.getElementById('cards').innerHTML = players.slice(0, 10).map(p => `
+  <div class="pcard r${p.rank}">
+    <div class="ptop"><div class="badge ${medal(p.rank)}">${p.rank}</div><div class="pname" title="${esc(p.name)}">${esc(p.name)}</div></div>
+    <div class="prating">${p.rating}<small>rating</small></div>
+    <div class="pstats"><span><b style="color:var(--win)">${p.w}W</b> – <b style="color:var(--loss)">${p.l}L</b></span><span><b>${p.g}</b> games</span></div>
+    ${wrBar(p.wr)}
+  </div>`).join('');
+
+// Table
+const cols = [
+  { key: 'rank', label: 'Rank', num: false, def: 'asc' },
+  { key: 'name', label: 'Player', num: false, def: 'asc' },
+  { key: 'rating', label: 'Rating', num: true, def: 'desc' },
+  { key: 'w', label: 'W', num: true, def: 'desc', cls: 'hide-sm' },
+  { key: 'l', label: 'L', num: true, def: 'desc', cls: 'hide-sm' },
+  { key: 'g', label: 'Games', num: true, def: 'desc', cls: 'hide-sm' },
+  { key: 'wr', label: 'Winrate', num: false, def: 'desc' },
+];
+const state = { q: '', min: 0, size: 100, page: 1, sort: 'rank', dir: 'asc' };
+
+function renderHead() {
+  document.getElementById('head').innerHTML = cols.map(c => {
+    const active = state.sort === c.key;
+    const arr = active ? (state.dir === 'asc' ? '▲' : '▼') : '';
+    return `<th data-k="${c.key}" class="${c.num ? 'num' : ''} ${active ? 'active' : ''} ${c.cls || ''}">${c.label}<span class="arr">${arr}</span></th>`;
+  }).join('');
+}
+
+function filtered() {
+  const q = state.q.trim().toLowerCase();
+  let list = players.filter(p => p.g >= state.min && (!q || p.name.toLowerCase().includes(q)));
+  const k = state.sort, d = state.dir === 'asc' ? 1 : -1;
+  list.sort((a, b) => {
+    const A = a[k], B = b[k];
+    const c = typeof A === 'string' ? A.localeCompare(B, undefined, { sensitivity: 'base' }) : A - B;
+    return c * d || a.rank - b.rank;
+  });
+  return list;
+}
+
+function render() {
+  renderHead();
+  const list = filtered();
+  const pages = Math.max(1, Math.ceil(list.length / state.size));
+  if (state.page > pages) state.page = pages;
+  const start = (state.page - 1) * state.size;
+  const slice = list.slice(start, start + state.size);
+  document.getElementById('rows').innerHTML = slice.length ? slice.map(p => {
+    const m = medal(p.rank);
+    const rk = m ? `<span class="mini" style="background:${medalColor[m]}">${p.rank}</span>` : '#' + p.rank;
+    return `<tr>
+      <td class="rank">${rk}</td>
+      <td class="name" title="${esc(p.name)}">${esc(p.name)}</td>
+      <td class="num rating">${p.rating}</td>
+      <td class="num w hide-sm">${p.w}</td>
+      <td class="num l hide-sm">${p.l}</td>
+      <td class="num hide-sm">${p.g}</td>
+      <td class="wrcell">${wrBar(p.wr)}</td>
+    </tr>`;
+  }).join('') : `<tr><td colspan="7" class="empty">No players match that search.</td></tr>`;
+  document.getElementById('pinfo').textContent = list.length
+    ? `Showing ${start + 1}–${start + slice.length} of ${list.length.toLocaleString()} · Page ${state.page} of ${pages}`
+    : 'No results';
+  document.getElementById('prev').disabled = state.page <= 1;
+  document.getElementById('next').disabled = state.page >= pages;
+}
+
+document.getElementById('head').addEventListener('click', e => {
+  const th = e.target.closest('th'); if (!th) return;
+  const c = cols.find(x => x.key === th.dataset.k);
+  if (state.sort === c.key) state.dir = state.dir === 'asc' ? 'desc' : 'asc';
+  else { state.sort = c.key; state.dir = c.def; }
+  state.page = 1; render();
+});
+document.getElementById('q').addEventListener('input', e => { state.q = e.target.value; state.page = 1; render(); });
+document.getElementById('minGames').addEventListener('change', e => { state.min = +e.target.value; state.page = 1; render(); });
+document.getElementById('pageSize').addEventListener('change', e => { state.size = +e.target.value; state.page = 1; render(); });
+document.getElementById('prev').addEventListener('click', () => { state.page--; render(); window.scrollTo({ top: document.querySelector('.controls').offsetTop - 10, behavior: 'smooth' }); });
+document.getElementById('next').addEventListener('click', () => { state.page++; render(); window.scrollTo({ top: document.querySelector('.controls').offsetTop - 10, behavior: 'smooth' }); });
+
+render();
+
+// ---- The Torb Army page ----
+const TORB_ALIASES = { 'vinbot': 'Torb24' };
+const torbs = players
+  .filter(p => /^torb\d+$/i.test(p.name) || TORB_ALIASES[p.name.toLowerCase()])
+  .map(p => ({ ...p, label: TORB_ALIASES[p.name.toLowerCase()] || p.name }))
+  .sort((a, b) => b.rating - a.rating);
+
+// What changed since the previous refresh (data.js carries the last snapshot).
+const PREV = {};
+((window.LB && window.LB.prevRaw) || '').split('\n').forEach(r => {
+  const [n, ra, w, l] = r.split('¦');
+  if (n) PREV[n] = { rating: +ra, w: +w, l: +l };
+});
+const PREV_AT = window.LB && window.LB.prevAt ? new Date(window.LB.prevAt.length === 10 ? window.LB.prevAt + 'T12:00:00Z' : window.LB.prevAt) : null;
+const fmtAt = d => d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', timeZone: 'Europe/London' });
+function delta(t) {
+  if (!PREV_AT) return null;
+  const p = PREV[t.name];
+  if (!p) return { isNew: true };
+  return { r: t.rating - p.rating, w: t.w - p.w, l: t.l - p.l };
+}
+function chg(t) {
+  const d = delta(t);
+  if (!d) return '';
+  if (d.isNew) return '<span class="cnew">NEW</span>';
+  if (!d.w && !d.l && !d.r) return '<span class="cflat">no games</span>';
+  const arrow = d.r > 0 ? `<span class="cup">▲${d.r}</span>` : d.r < 0 ? `<span class="cdn">▼${-d.r}</span>` : '<span class="cflat">±0</span>';
+  return `${arrow} <span class="gw">+${d.w}W</span> <span class="rl">+${d.l}L</span>`;
+}
+
+function renderTorbs() {
+  const ig = document.getElementById('torbIg');
+  if (!torbs.length) { ig.innerHTML = '<p class="lede">No Torb accounts on the board right now.</p>'; return; }
+  const W = torbs.reduce((s, t) => s + t.w, 0), L = torbs.reduce((s, t) => s + t.l, 0), G = W + L;
+  const sharp = torbs.filter(t => t.g >= 10).sort((a, b) => b.wr - a.wr)[0] || torbs[0];
+  const grind = [...torbs].sort((a, b) => b.g - a.g)[0];
+  const avg = Math.round(torbs.reduce((s, t) => s + t.rating, 0) / torbs.length);
+  const rec = t => `<span class="gw">${t.w}</span> – <span class="rl">${t.l}</span> · ${pct(t.wr)}`;
+  const moved = torbs.map(delta).filter(d => d && !d.isNew);
+  const aw = moved.reduce((s, d) => s + d.w, 0), al = moved.reduce((s, d) => s + d.l, 0);
+  const sinceLine = PREV_AT ? `<p class="lede">Since ${fmtAt(PREV_AT)}: <span class="gw">+${aw}W</span> <span class="rl">+${al}L</span> across the army.</p>` : '';
+  const pod = (t, place) => !t ? '<div class="pod"></div>' : `
+    <div class="pod p${place}">
+      ${place === 1 ? '<span class="crown">TOP TORB</span>' : ''}
+      <div class="nm" title="${esc(t.label)}">${esc(t.label)}</div>
+      <div class="rt">${t.rating}</div>
+      <div class="rec">${rec(t)}</div>
+      <div class="chg">${chg(t)}</div>
+      <div class="blk"><b>${place}</b><span>Board #${t.rank}</span></div>
+    </div>`;
+  const lo = Math.min(...torbs.map(t => t.rating)) - 60, hi = Math.max(...torbs.map(t => t.rating));
+  const rows = torbs.slice(3).map((t, i) => `
+    <div class="irow">
+      <div class="n">${i + 4}</div>
+      <div class="who" title="${esc(t.label)}">${esc(t.label)}</div>
+      <div class="trk"><i style="width:${(100 * (t.rating - lo) / Math.max(1, hi - lo)).toFixed(0)}%"></i></div>
+      <div class="r">${t.rating}</div>
+      <div class="dc chg">${chg(t)}</div>
+      <div class="rc">${rec(t)}</div>
+    </div>`).join('');
+  ig.innerHTML = `
+    <div>
+      <div class="kick">PVP · EXPANDED · SEASON ${esc(String((window.LB && window.LB.season) || ''))}</div>
+      <h2>The Torb Army</h2>
+      <p class="lede">${torbs.length} accounts, ${G.toLocaleString()} games, one leaderboard. Ranked by rating.</p>
+      ${sinceLine}
+    </div>
+    <div class="podium">${pod(torbs[1], 2)}${pod(torbs[0], 1)}${pod(torbs[2], 3)}</div>
+    ${rows ? `<div class="irows">${rows}</div>` : ''}
+    <div class="tiles">
+      <div class="tile"><div class="k">COMBINED</div><div class="v"><span class="gw">${W}</span>–<span class="rl">${L}</span></div><div class="s">${pct(G ? W / G : 0)} win rate</div></div>
+      <div class="tile"><div class="k">SHARPEST</div><div class="v gw">${pct(sharp.wr)}</div><div class="s">${esc(sharp.label)}, ${sharp.w}–${sharp.l}</div></div>
+      <div class="tile"><div class="k">THE GRINDER</div><div class="v">${grind.g}</div><div class="s">games on ${esc(grind.label)}</div></div>
+      <div class="tile"><div class="k">AVERAGE TORB</div><div class="v gold">${avg}</div><div class="s">rating across all ${torbs.length}</div></div>
+    </div>`;
+  document.getElementById('torbRows').innerHTML = torbs.map((t, i) => `
+    <tr>
+      <td class="rank">#${i + 1}</td>
+      <td class="name" title="${esc(t.label)}">${esc(t.label)}</td>
+      <td class="num">#${t.rank}</td>
+      <td class="num rating">${t.rating}</td>
+      <td class="num w hide-sm">${t.w}</td>
+      <td class="num l hide-sm">${t.l}</td>
+      <td class="num hide-sm">${t.g}</td>
+      <td class="wrcell">${wrBar(t.wr)}</td>
+      <td class="tchg chg">${chg(t) || '—'}</td>
+    </tr>`).join('');
+}
+renderTorbs();
+
+function route() {
+  const torb = location.hash === '#torbs';
+  document.getElementById('view-torbs').hidden = !torb;
+  document.getElementById('view-all').hidden = torb;
+  document.getElementById('tab-torbs').setAttribute('aria-current', torb ? 'page' : 'false');
+  document.getElementById('tab-all').setAttribute('aria-current', torb ? 'false' : 'page');
+}
+window.addEventListener('hashchange', route);
+route();
+</script>
+</body>
+</html>
