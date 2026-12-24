@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fetch the full Balatro Multiplayer Expanded Ranked leaderboard and write data.js
 for Birb's Balatro Board. Usage: python3 refresh.py OUT_DIR"""
-import json, sys, time, datetime, urllib.request, urllib.parse
+import json, os, sys, time, datetime, urllib.request, urllib.parse
 
 BASE = "https://balatromp.com/api/proxy/stats/leaderboard"
 PARAMS = {"modId": "MultiplayerPvP", "gameMode": "ranked:pvp_ranked_expanded", "pageSize": "200"}
@@ -47,3 +47,12 @@ out = (sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith("--") els
 with open(out, "w", encoding="utf-8") as f:
     f.write("window.LB = " + json.dumps(data, ensure_ascii=False) + ";\n")
 print(f"Wrote {len(lines)} players, season {season}, to {out}")
+
+hook = os.environ.get("DISCORD_WEBHOOK_URL")
+if hook:
+    try:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import discord_post
+        print("Discord post:", discord_post.post(data, hook))
+    except Exception as e:
+        print("Discord post failed (site still updated):", e)
