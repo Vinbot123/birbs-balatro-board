@@ -1,0 +1,37 @@
+name: Refresh leaderboard
+
+on:
+  schedule:
+    - cron: "47 18 * * *"   # daily, 18:47 UTC (UK time in winter)
+  workflow_dispatch:        # "Run workflow" button for on-demand refreshes
+  push:                     # also runs when the site's code changes
+    branches: [main]
+    paths: ["scripts/**", ".github/workflows/**", "index.html"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: refresh
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Fetch latest leaderboard
+        run: |
+          if [ -f data.js ]; then cp data.js prev.js; python3 scripts/refresh.py . --prev prev.js; rm prev.js
+          else python3 scripts/refresh.py .; fi
+      - name: Commit new data
+        run: |
+          git config user.name "board-bot"
+          git config user.email "board-bot@users.noreply.github.com"
+          git add data.js
+          git diff --cached --quiet && echo "No changes" && exit 0
+          git commit -m "Refresh leaderboard $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push
